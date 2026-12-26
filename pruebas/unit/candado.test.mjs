@@ -261,6 +261,23 @@ test('con la galleta de la cuenta se sirve la tienda, privada y fuera de buscado
   }
 });
 
+test('el navegador guarda los archivos de la tienda, pero nunca las páginas, el catálogo, la API ni el QR del pago', async () => {
+  const cache = async (/** @type {string} */ ruta) => (await pedir(TIENDA + ruta, CON_CUENTA)).r.headers.get('Cache-Control');
+  for (const ruta of ['/tienda/tienda.css?v=32', '/tienda/tienda.js?v=34', '/tienda/mi-cuenta/menu.js?v=8']) {
+    assert.equal(await cache(ruta), 'public, max-age=604800', ruta);
+  }
+  for (const ruta of ['/tienda/img/logo-color.svg', '/tienda/img/pedido/alistar.mp4']) assert.equal(await cache(ruta), 'public, max-age=2592000', ruta);
+  for (const ruta of ['/', '/mi-cuenta/', '/mi-cuenta/pedidos/?v=2', '/tienda/catalogo.json', '/tienda/catalogo.json?v=3', '/tienda/tienda.js',
+    '/tienda/img/qr-breb-bancolombia.png', '/tienda/mi-cuenta/api/yo', '/tienda/mi-cuenta/api/tienda/catalogo?v=1']) {
+    assert.equal(await cache(ruta), 'private, no-store', ruta);
+  }
+});
+
+test('un archivo que no está no se guarda', async () => {
+  const r = await real.onRequest({ request: new Request(TIENDA + '/tienda/tienda.css?v=99'), env: {}, next: async () => new Response('no está', { status: 404 }) });
+  assert.equal(r.headers.get('Cache-Control'), 'private, no-store');
+});
+
 test('la galleta que mira la puerta es la que pone el intermediario de Mi cuenta', () => {
   const puerta = (fuente.match(/const SESION = '([a-z_]+)'/) || [])[1];
   const portal = (leer('functions/tienda/mi-cuenta/api/[[ruta]].js').match(/const GALLETA = '([a-z_]+)'/) || [])[1];

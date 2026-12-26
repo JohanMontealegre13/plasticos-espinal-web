@@ -127,11 +127,29 @@ function esVistaPrevia(/** @type {string} */ host) {
   return host.endsWith('.pages.dev') || host === 'localhost' || host === '127.0.0.1';
 }
 
-function privada(respuesta, ruta) {
+/**
+ * Cuánto guarda el navegador cada cosa de la tienda. Las páginas, el catálogo y la API, nada.
+ * El .css y el .js, 7 días si la página los pide con su ?v=N (el número sube cuando cambian); los
+ * logos y videos de tienda/img/, 30 días (una imagen nueva lleva otro nombre). El QR del pago
+ * NUNCA: uno viejo mandaría la plata a otra cuenta.
+ * @param {Response} respuesta
+ * @param {string} ruta con /tienda/ delante
+ * @param {string} [busqueda]
+ */
+function guardar(respuesta, ruta, busqueda = '') {
+  /* 304 (no cambió) y 206 (un pedazo de video) son respuestas buenas de un archivo */
+  if (![200, 206, 304].includes(respuesta.status)) return 'private, no-store';
+  if (ruta.startsWith(FOTOS)) return respuesta.headers.get('Cache-Control') || 'private, max-age=2592000, immutable';
+  if (ruta.startsWith(API)) return 'private, no-store';
+  if (/\.(?:css|js)$/.test(ruta) && /^\?v=\d+$/.test(busqueda)) return 'public, max-age=604800';
+  if (/^\/tienda\/img\/(?!.*qr-).+\.(?:svg|webp|avif|png|jpg|mp4)$/.test(ruta)) return 'public, max-age=2592000';
+  return 'private, no-store';
+}
+
+function privada(respuesta, ruta, busqueda = '') {
   const r = new Response(respuesta.body, respuesta);
   r.headers.set('X-Robots-Tag', 'noindex, nofollow');
-  const guardable = ruta.startsWith(FOTOS) && respuesta.status === 200;
-  r.headers.set('Cache-Control', guardable ? 'private, max-age=2592000, immutable' : 'private, no-store');
+  r.headers.set('Cache-Control', guardar(respuesta, ruta, busqueda));
   return r;
 }
 
@@ -199,6 +217,6 @@ export async function onRequest({ request, next, env }) {
     const pedida = url.pathname + url.search;
     return irA(sinTienda(ruta) === '/' && !url.search ? entrada : `${entrada}?volver=${encodeURIComponent(pedida)}`, [], 302);
   }
-  if (destino.tipo === 'tienda') return privada(await servirTienda(env, request, url, destino.ruta), destino.ruta);
-  return privada(await next(), url.pathname);
+  if (destino.tipo === 'tienda') return privada(await servirTienda(env, request, url, destino.ruta), destino.ruta, url.search);
+  return privada(await next(), url.pathname, url.search);
 }

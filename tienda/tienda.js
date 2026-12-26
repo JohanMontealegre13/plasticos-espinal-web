@@ -112,18 +112,21 @@
   /* La foto propia del producto la trae el CRM (por el intermediario, mismo sitio);
      sin ella, la de su categoría o la de la bodega. */
   var FOTOS = '/tienda/mi-cuenta/api/tienda/foto/';
-  function foto(p) {
-    if (p.foto) return FOTOS + encodeURIComponent(p.foto);
+  /* Tarjetas, miniaturas y canasta piden la foto achicada; la ficha y el visor, la completa.
+     Un CRM que todavía no sabe achicar manda la completa: se ve igual. */
+  var CHICA = '?ancho=480';
+  function foto(p, grande) {
+    if (p.foto) return FOTOS + encodeURIComponent(p.foto) + (grande ? '' : CHICA);
     return (cats[p.categoria] || {}).imagen || '/img/productos/bodega.webp';
   }
 
   /* Con dos o más fotos del CRM (la principal y la del producto en uso), la
      tarjeta las pasa con el dedo o con los puntos de abajo. */
-  function carrusel(f, fotos) {
+  function carrusel(f, fotos, grande) {
     var tira = el('div', 'tira'), puntos = el('div', 'puntos');
     fotos.forEach(function (nombre, n) {
       var i = el('img');
-      i.src = FOTOS + encodeURIComponent(nombre); i.alt = ''; i.loading = 'lazy'; i.decoding = 'async';
+      i.src = FOTOS + encodeURIComponent(nombre) + (grande ? '' : CHICA); i.alt = ''; i.loading = 'lazy'; i.decoding = 'async';
       tira.appendChild(i);
       var b = el('button', 'punto');
       b.type = 'button';
@@ -664,7 +667,7 @@
   /* Las direcciones de las fotos de un producto, la principal primero (sin fotos del CRM, la de su categoría) */
   function fotosDe(p) {
     return Array.isArray(p.fotos) && p.fotos.length
-      ? p.fotos.map(function (n) { return FOTOS + encodeURIComponent(n); }) : [foto(p)];
+      ? p.fotos.map(function (n) { return FOTOS + encodeURIComponent(n); }) : [foto(p, true)];
   }
   var galeria = { lista: [], tira: null };   /* fotos de la ficha abierta y su tira (si son varias) */
   function fotoActual() { var t = galeria.tira; return t ? Math.round(t.scrollLeft / Math.max(1, t.clientWidth)) : 0; }
@@ -695,7 +698,7 @@
     if (total > 1) lista.forEach(function (url, n) {
       var b = el('button', 'galeria-mini'), i = el('img');
       b.type = 'button'; b.setAttribute('aria-label', 'Ver foto ' + (n + 1) + ' de ' + total);
-      i.src = url; i.alt = ''; i.loading = 'lazy'; i.decoding = 'async';
+      i.src = url.indexOf(FOTOS) === 0 ? url + CHICA : url; i.alt = ''; i.loading = 'lazy'; i.decoding = 'async';
       b.appendChild(i);
       b.addEventListener('click', function () { if (galeria.tira) galeria.tira.scrollTo({ left: n * galeria.tira.clientWidth, behavior: 'smooth' }); });
       minis.appendChild(b);
@@ -780,10 +783,10 @@
     var f = $('fichaFotos'), direcciones = fotosDe(p);
     f.textContent = '';
     f.className = p.foto ? 'foto propia' : 'foto';
-    if (p.fotos && p.fotos.length > 1) carrusel(f, p.fotos);
+    if (p.fotos && p.fotos.length > 1) carrusel(f, p.fotos, true);
     else {
       var i = el('img');
-      i.src = foto(p); i.alt = ''; i.decoding = 'async';
+      i.src = foto(p, true); i.alt = ''; i.decoding = 'async';
       f.appendChild(i);
     }
     intentar(function () { pintarGaleria(f, direcciones); });
@@ -1689,8 +1692,6 @@
       ul.appendChild(li);
     });
     var vacia = c.n === 0;
-    var arriba = $('n');   /* la canasta de arriba ya no existe en la tienda (la de abajo es la única) */
-    if (arriba) { arriba.hidden = vacia; arriba.textContent = c.n; }
     intentar(function () { pintarAbajo(c, gratis); });
     $('dom').textContent = vacia ? '$0' : (c.d ? pesos(c.d) : 'Gratis');
     $('falta').textContent = c.cupon ? '· con su cupón' : (!vacia && c.s < gratis ? '· gratis si agrega ' + pesos(gratis - c.s) : '');
@@ -1910,8 +1911,6 @@
 
   function eventos() {
     document.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-cat]');
-      if (b) { soloFavoritos = false; filtro = { cat: b.dataset.cat, q: '' }; $('q').value = ''; pintar(); }
       if (e.target.closest('[data-abrir]')) { vista('canasta'); abrir(); }
       var medio = e.target.closest('.medio');
       if (medio) elegirMedio(medio.dataset.medio);

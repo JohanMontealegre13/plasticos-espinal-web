@@ -54,8 +54,12 @@ Luego abre <http://localhost:5500/>.
    `_headers` los guarda 7 días en caché; sin subir el número, los visitantes
    siguen viendo la versión vieja. `node pruebas/versiones.mjs` dice cuál
    falta, y la revisión automática lo exige.
+   Los de la tienda también se guardan 7 días (`guardar()` en
+   `functions/_middleware.js`); sus logos y videos, 30: uno nuevo lleva otro
+   nombre. El QR del pago nunca se guarda.
 3. Si cambias el script embebido de `index.html`, recalcula su huella
-   `sha256` en la CSP de `index.html`, `404.html`, `_headers` y `.htaccess`
+   `sha256` en la CSP de `index.html`, `404.html`, `terminos/`, `privacidad/`,
+   `_headers` y `.htaccess`
    (la prueba que falla dice cuál es la huella nueva).
 4. Corre la revisión (abajo), abre un PR y fusiona cuando salga en verde.
 
@@ -175,8 +179,8 @@ sectores o banners.
   CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
   `Permissions-Policy`, HSTS y caché. **Mantener ambos archivos sincronizados.**
 - `<meta http-equiv="Content-Security-Policy">` en `index.html` como respaldo.
-- La página ya no tiene script inline; el hash SHA-256 que sigue en la CSP
-  es del script del diseño 3 y no estorba. Si algún día se agrega uno,
+- El único script inline es el de `index.html` (abre arriba e ignora el
+  `#ancla`, salvo si se llega desde nuestras propias páginas). Si cambia,
   calcula su hash:
   `printf "NUEVO_SCRIPT" | openssl dgst -sha256 -binary | openssl base64`
   y actualízalo en `_headers`, `.htaccess` y la meta CSP.
@@ -239,10 +243,12 @@ los pares principales de la paleta. Probado en escritorio y móvil.
   completa (`/tienda/tienda.css`, `/tienda/mi-cuenta/api/…`) pasa tal cual, y
   una página pedida con `/tienda/` delante se manda a su dirección limpia.
   `plasticosespinal.com/tienda/…` (con o sin www) redirige con 301 al subdominio.
+- **Fotos de producto**: las tarjetas piden `?ancho=480` (el CRM las achica) y la
+  ficha la completa. Cloudflare guarda una copia 7 días para no pedírsela al Mac.
 - Los enlaces entre páginas de la tienda van **relativos** (`terminos/`,
   `../mi-cuenta/`) y los scripts calculan su raíz (`RAIZ`: `/` en el subdominio,
   `/tienda/` en las pruebas y vistas previas). Un enlace a la página principal
-  va completo (`https://www.plasticosespinal.com/`): en el subdominio, `/` es la tienda.
+  va completo (`https://plasticosespinal.com/`): en el subdominio, `/` es la tienda.
 - **`_routes.json`** dice qué rutas despiertan las funciones; lo demás (fotos,
   letras, estilos) se sirve solo y no gasta peticiones del plan gratis. Una
   página nueva de la tienda (`tienda/<algo>/`) necesita ahí `/<algo>` y `/<algo>/*`

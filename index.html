@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Seguridad: respaldo por si el hosting no envía cabeceras (las reales van en _headers) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QeXCqeDORQJgN/3Mir6Grr85GTNXUyaFeY2nKgTuGMo=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NXt41uJaByYEQDrQf6lrCGY60rRCccRU8EvBc3xXVGE=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 
-  <!-- Abre siempre desde arriba aunque la dirección traiga #ancla (fix e7352f9). Si cambia este script, cambia su huella sha256 en la CSP de aquí, de _headers y de .htaccess: pruebas/unit/sitio.test.mjs lo vigila. -->
-  <script>document.documentElement.classList.add('js');if('scrollRestoration'in history)history.scrollRestoration='manual';if(location.hash)history.replaceState(null,'',location.pathname+location.search);</script>
+  <!-- Abre siempre desde arriba aunque la dirección traiga #ancla (fix e7352f9), menos si se llega por un enlace de nuestras propias páginas (el pie de /terminos/, la tienda): ahí sí va a su sección. Si cambia este script, cambia su huella sha256 en la CSP de aquí, de _headers y de .htaccess: pruebas/unit/sitio.test.mjs lo vigila. -->
+  <script>document.documentElement.classList.add('js');if('scrollRestoration'in history)history.scrollRestoration='manual';if(location.hash&&!((performance.getEntriesByType('navigation')[0]||{}).type==='navigate'&&(document.referrer.indexOf(location.origin+'/')===0||/^https:\/\/(\w+\.)?plasticosespinal\.com\//.test(document.referrer))))history.replaceState(null,'',location.pathname+location.search);</script>
 
   <title>Plásticos Espinal — Empaques plásticos, desechables y biodegradables para su negocio y hogar</title>
   <meta name="description" content="Desechables y plásticos al por mayor y al detal en El Espinal, Tolima: vasos, platos, contenedores, cubiertos y línea biodegradable. Pida en nuestra tienda en línea.">
@@ -41,9 +41,9 @@
   <link rel="preload" href="fonts/archivoblack-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- La primera foto de la portada pide de primera, antes de leer el CSS (celular y computador). -->
-  <link rel="preload" as="image" media="(max-width: 599px)" imagesrcset="img/portada/mesa-cel-600.webp 600w, img/portada/mesa-cel-960.webp 960w" imagesizes="100vw" fetchpriority="high">
-  <link rel="preload" as="image" media="(min-width: 600px)" imagesrcset="img/portada/mesa-1280.webp 1280w, img/portada/mesa-1920.webp 1920w, img/portada/mesa-2560.webp 2560w" imagesizes="100vw" fetchpriority="high">
-  <link rel="stylesheet" href="css/estilos.css?v=25">
+  <link rel="preload" as="image" type="image/avif" media="(max-width: 599px)" imagesrcset="img/portada/mesa-cel-600.avif 600w, img/portada/mesa-cel-960.avif 960w" imagesizes="100vw" fetchpriority="high">
+  <link rel="preload" as="image" type="image/avif" media="(min-width: 600px)" imagesrcset="img/portada/mesa-1280.avif 1280w, img/portada/mesa-1920.avif 1920w, img/portada/mesa-2560.avif 2560w" imagesizes="100vw" fetchpriority="high">
+  <link rel="stylesheet" href="css/estilos.css?v=26">
   <script src="js/principal.js?v=16" defer></script>
 
   <script type="application/ld+json">
@@ -162,7 +162,9 @@
         <ul class="carrusel__pista" aria-label="Portada">
           <li class="lamina">
             <picture class="lamina__foto">
+              <source media="(max-width: 599px)" type="image/avif" srcset="img/portada/mesa-cel-600.avif 600w, img/portada/mesa-cel-960.avif 960w" sizes="100vw" width="960" height="1200">
               <source media="(max-width: 599px)" srcset="img/portada/mesa-cel-600.webp 600w, img/portada/mesa-cel-960.webp 960w" sizes="100vw" width="960" height="1200">
+              <source type="image/avif" srcset="img/portada/mesa-1280.avif 1280w, img/portada/mesa-1920.avif 1920w, img/portada/mesa-2560.avif 2560w" sizes="100vw" width="1920" height="1086">
               <img src="img/portada/mesa-1920.webp" srcset="img/portada/mesa-1280.webp 1280w, img/portada/mesa-1920.webp 1920w, img/portada/mesa-2560.webp 2560w" sizes="100vw" width="1920" height="1086" alt="Mesa con sancocho en plato hondo de icopor, mojarra en bandeja ovalada, tamal en plato biodegradable, un portacomidas con arroz y fríjoles y tres jugos en vasos desechables, con una cinta roja y azul" fetchpriority="high">
             </picture>
             <div class="lamina__texto">
@@ -179,7 +181,9 @@
           </li>
           <li class="lamina">
             <picture class="lamina__foto">
+              <source media="(max-width: 599px)" type="image/avif" data-srcset="img/portada/domicilio-cel-600.avif 600w, img/portada/domicilio-cel-960.avif 960w" sizes="100vw" width="960" height="1200">
               <source media="(max-width: 599px)" data-srcset="img/portada/domicilio-cel-600.webp 600w, img/portada/domicilio-cel-960.webp 960w" sizes="100vw" width="960" height="1200">
+              <source type="image/avif" data-srcset="img/portada/domicilio-1280.avif 1280w, img/portada/domicilio-1920.avif 1920w, img/portada/domicilio-2560.avif 2560w" sizes="100vw" width="1920" height="1086">
               <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="img/portada/domicilio-1920.webp" data-srcset="img/portada/domicilio-1280.webp 1280w, img/portada/domicilio-1920.webp 1920w, img/portada/domicilio-2560.webp 2560w" sizes="100vw" width="1920" height="1086" alt="Pedido en la puerta de una casa: bolsa de manija a rayas azules con portacomidas y vasos, y dos portacomidas amarrados con una cinta roja y azul" loading="lazy" decoding="async">
             </picture>
             <div class="lamina__texto">
@@ -190,7 +194,9 @@
           </li>
           <li class="lamina">
             <picture class="lamina__foto">
+              <source media="(max-width: 599px)" type="image/avif" data-srcset="img/portada/biodegradable-cel-600.avif 600w, img/portada/biodegradable-cel-960.avif 960w" sizes="100vw" width="960" height="1200">
               <source media="(max-width: 599px)" data-srcset="img/portada/biodegradable-cel-600.webp 600w, img/portada/biodegradable-cel-960.webp 960w" sizes="100vw" width="960" height="1200">
+              <source type="image/avif" data-srcset="img/portada/biodegradable-1280.avif 1280w, img/portada/biodegradable-1920.avif 1920w, img/portada/biodegradable-2560.avif 2560w" sizes="100vw" width="1920" height="1086">
               <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="img/portada/biodegradable-1920.webp" data-srcset="img/portada/biodegradable-1280.webp 1280w, img/portada/biodegradable-1920.webp 1920w, img/portada/biodegradable-2560.webp 2560w" sizes="100vw" width="1920" height="1086" alt="Platos y portacomidas biodegradables con almuerzo, amarrados con una cinta roja y azul, frente a un cultivo de arroz del Tolima" loading="lazy" decoding="async">
             </picture>
             <div class="lamina__texto">
@@ -691,7 +697,7 @@
         <button class="resumen__cerrar" type="button" aria-label="Cerrar" data-cerrar>
           <svg class="icono" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
-        <img class="resumen__foto" id="resumenFoto" src="img/escenas/cat-platos-360.webp" alt="" width="720" height="540" decoding="async">
+        <img class="resumen__foto" id="resumenFoto" src="img/escenas/cat-platos-360.webp" alt="" width="720" height="540" loading="lazy" decoding="async">
         <div class="resumen__texto">
           <!-- [html-validate-disable-next empty-heading -- principal.js le pone el nombre de la categoría] -->
           <h2 id="resumenTitulo"></h2>

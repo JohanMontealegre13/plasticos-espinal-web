@@ -270,7 +270,6 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(20px,2.4vw,26px);l
 /* datos de entrega (paso 2 de la canasta) */
 .datos{flex:1;overflow-y:auto;padding:14px 20px 20px;display:grid;gap:14px;align-content:start}
 .datos .volver{justify-self:start;background:none;border:0;color:var(--azul);font-weight:700;padding:4px 0}
-.datos .intro{font-size:14px;color:var(--texto2)}
 .datos fieldset{border:0;margin:0;padding:0;display:grid;gap:12px}
 .datos legend{font-family:var(--display);font-size:17px;margin-bottom:4px;padding:0}
 .datos label{display:grid;gap:5px;font-weight:700;font-size:14px}
@@ -444,8 +443,6 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* orden de la vitrina y «pídalo por WhatsApp» cuando la búsqueda no encuentra nada */
 .sec-cab{flex-wrap:wrap}
 /* «Ver todo» al lado del título de la vitrina */
-.sec-cab .ver-todo{min-height:44px;border:0;background:none;padding:0 4px;color:var(--azul);font:800 15px var(--font);cursor:pointer}
-.sec-cab .ver-todo::after{content:" ›"}
 .sec-cab .orden{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--texto2)}
 /* 16px: así el iPhone no acerca la pantalla al tocar la lista */
 .sec-cab .orden select{min-height:44px;max-width:100%;padding:0 12px;border:2px solid var(--linea);border-radius:99px;background:#fff;color:var(--texto);font:600 16px var(--font);cursor:pointer}

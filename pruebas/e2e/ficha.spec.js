@@ -20,6 +20,15 @@ test('el enlace #p= abre la ficha con «También le sirve» de su categoría', a
   await expect(page.locator('#fichaNombre')).toHaveText('Contenedor icopor J1 x25 und');
   await expect(page.locator('#parecidos li')).toHaveCount(2);   /* 131 y 305, misma categoría */
 });
+test('las tarjetas piden la foto liviana y la ficha la completa', async ({ page }) => {
+  const FOTO = 'a'.repeat(32) + '.jpg';
+  const catalogo = { ...CATALOGO_CRM, productos: CATALOGO_CRM.productos.map((/** @type {any} */ p) => ({ ...p, foto: FOTO, fotos: [FOTO] })) };
+  await abrirTienda(page, { catalogo });
+  await expect(page.locator('#grilla .foto img').first()).toHaveAttribute('src', new RegExp(FOTO + '\\?ancho=480$'));
+  await page.evaluate(() => { location.hash = '#p=141'; });
+  await expect(page.locator('#fichaFotos img')).toHaveAttribute('src', new RegExp(FOTO + '$'));
+  await expect(page.locator('#parecidos img').first()).toHaveAttribute('src', /ancho=480$/);
+});
 test('un enlace a un producto que ya no está avisa y deja la tienda normal', async ({ page }) => {
   const v = vigilar(page);
   await abrirTienda(page, { ruta: '/tienda/#p=999' });

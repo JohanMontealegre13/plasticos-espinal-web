@@ -67,5 +67,5 @@ test('«Salir de mi cuenta» deja en la entrada del subdominio', async ({ page }
 
 test('«Quiénes somos» lleva a la página principal, no al inicio de la tienda', async ({ page }) => {
   await abrirTienda(page, { ruta: TIENDA + '/' });
-  await expect(page.locator('footer.pie').getByRole('link', { name: 'Quiénes somos' })).toHaveAttribute('href', 'https://www.plasticosespinal.com/');
+  await expect(page.locator('footer.pie').getByRole('link', { name: 'Quiénes somos' })).toHaveAttribute('href', 'https://plasticosespinal.com/#nosotros');
 });
