@@ -256,7 +256,7 @@ test('la foto chica: solo pasan los anchos conocidos y la completa no se guarda 
     /* CRM nuevo: la chica se guarda, y la segunda vez no se le pide al CRM */
     respuestaCrm = imagen('chica', { 'X-Foto-Ancho': '480' });
     assert.equal((await foto('?ancho=480')).texto, 'chica');
-    assert.ok(llamadas.at(-1).url.endsWith('.webp?ancho=480'));
+    assert.ok(llamadas.at(-1).url.endsWith('.webp?ancho=480&chica=1'));
     llamadas = [];
     const otra = await foto('?ancho=480');
     assert.equal(otra.texto, 'chica');
