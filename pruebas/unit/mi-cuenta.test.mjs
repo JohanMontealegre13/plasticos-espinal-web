@@ -232,6 +232,49 @@ test('la foto de un producto pasa como imagen; si el CRM no da una imagen, no ex
   assert.equal(llamadas.length, 0);
 });
 
+test('la foto chica: solo pasan los anchos conocidos y la completa no se guarda como si fuera la chica', async () => {
+  const NOMBRE = 'tienda/foto/' + 'a'.repeat(32) + '.webp';
+  /** @type {Map<string, Response>} */
+  const copias = new Map();
+  const antes = /** @type {any} */ (globalThis).caches;
+  /** @type {any} */ (globalThis).caches = { default: {
+    match: async (/** @type {string} */ k) => copias.get(k)?.clone(),
+    put: async (/** @type {string} */ k, /** @type {Response} */ r) => { copias.set(k, new Response(await r.arrayBuffer(), r)); },
+  } };
+  const foto = async (/** @type {string} */ query) => {
+    const r = await intermediario.onRequest({ request: new Request(`${SITIO}/tienda/mi-cuenta/api/${NOMBRE}${query}`), env: { PORTAL_CLAVE: CLAVE, CRM_URL: CRM }, params: { ruta: NOMBRE.split('/') } });
+    return { r, texto: await r.text() };
+  };
+  const imagen = (/** @type {string} */ cuerpo, extra = {}) => async () => new Response(cuerpo, { headers: { 'Content-Type': 'image/webp', 'Set-Cookie': 'x=1', ...extra } });
+  try {
+    /* CRM de antes: ignora el ancho y manda la completa. Sirve, pero no queda guardada */
+    respuestaCrm = imagen('completa');
+    const vieja = await foto('?ancho=480');
+    assert.equal(vieja.texto, 'completa');
+    assert.equal(vieja.r.headers.get('Cache-Control'), 'private, max-age=3600');
+    assert.equal(copias.size, 0);
+    /* CRM nuevo: la chica se guarda, y la segunda vez no se le pide al CRM */
+    respuestaCrm = imagen('chica', { 'X-Foto-Ancho': '480' });
+    assert.equal((await foto('?ancho=480')).texto, 'chica');
+    assert.ok(llamadas.at(-1).url.endsWith('.webp?ancho=480'));
+    llamadas = [];
+    const otra = await foto('?ancho=480');
+    assert.equal(otra.texto, 'chica');
+    assert.equal(otra.r.headers.get('Cache-Control'), 'private, max-age=2592000, immutable');
+    assert.equal(otra.r.headers.get('Set-Cookie'), null);
+    assert.equal(llamadas.length, 0);
+    /* La completa va aparte, y un ancho inventado no llega al CRM */
+    respuestaCrm = imagen('completa');
+    assert.equal((await foto('?ancho=9999&x=1')).texto, 'completa');
+    assert.ok(llamadas.at(-1).url.endsWith('.webp'));
+    assert.equal(copias.size, 2);
+    /* Lo que no es foto nunca se guarda */
+    respuestaCrm = async () => Response.json({ ok: true, nombre: 'Ana' });
+    await pedir('yo', { galleta: 'pe_sesion=buena' });
+    assert.equal(copias.size, 2);
+  } finally { /** @type {any} */ (globalThis).caches = antes; }
+});
+
 test('si el CRM dice 401, la sesión se borra', async () => {
   respuestaCrm = async () => Response.json({ ok: false, error: 'Vuelva a entrar.' }, { status: 401 });
   const res = await pedir('yo', { galleta: 'pe_sesion=vencido' });

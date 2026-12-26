@@ -22,6 +22,9 @@
      manda el secreto en X-Pedido-Secreto para ver en qué va.
    - Y la foto de cada producto de la tienda (tienda/foto/<archivo>): el CRM
      solo entrega la de lo que se vende allá; aquí pasa tal cual, como imagen.
+     Con ?ancho=480 el CRM la manda achicada (tarjetas). Cloudflare guarda una copia
+     7 días: no lleva datos de nadie, su nombre cambia con cada foto, y así no se le
+     pide al Mac cada vez que alguien abre la tienda.
    - Y la foto de perfil de quien entró (foto/<archivo>): el CRM solo se la da
      a su dueño, y aquí pasa igual, sin guardarse en ningún caché compartido.
 
@@ -104,7 +107,36 @@ async function leerJson(request) {
   }
 }
 
-export async function onRequest({ request, env, params }) {
+/**
+ * Una foto, para el navegador que la pidió. Su nombre nunca se repite, así que la guarda 30 días;
+ * si llegó completa cuando se pidió chica, solo una hora, para que la chica entre pronto.
+ * @param {any} cuerpo
+ * @param {string} tipo
+ * @param {boolean} cabal
+ */
+function fotoPara(cuerpo, tipo, cabal) {
+  return new Response(cuerpo, {
+    status: 200,
+    headers: {
+      'Content-Type': tipo,
+      'Cache-Control': cabal ? 'private, max-age=2592000, immutable' : 'private, max-age=3600',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow',
+    },
+  });
+}
+
+/* Anchos en que el CRM sabe achicar la foto de un producto (ANCHOS_FOTO de app/tienda_pedido.py) */
+const ANCHOS = ['480'];
+
+/** La copia guardada en Cloudflare; sin ella (pruebas, vista previa) todo sigue igual, solo que sin copia. */
+function guardadas() {
+  const c = /** @type {any} */ (globalThis).caches;
+  return c && c.default ? c.default : null;
+}
+
+/** @param {{ request: Request, env: any, params: any, waitUntil?: (p: Promise<any>) => void }} ctx */
+export async function onRequest({ request, env, params, waitUntil }) {
   const ruta = [].concat(params.ruta || []).join('/');
   const permitida = RUTAS.find(([patron, metodo]) => patron.test(ruta) && metodo === request.method);
   if (!permitida) return json({ ok: false, error: 'No existe.' }, 404);
@@ -144,9 +176,22 @@ export async function onRequest({ request, env, params }) {
     cabeceras['Content-Type'] = 'application/json';
   }
 
+  /* Foto de producto: el ancho, solo si es uno de los conocidos, y la copia de Cloudflare primero */
+  const deProducto = ruta.startsWith('tienda/foto/');
+  const pedido = new URL(request.url).searchParams.get('ancho') || '';
+  const ancho = deProducto && ANCHOS.includes(pedido) ? pedido : '';
+  const copias = deProducto ? guardadas() : null;
+  const llave = new URL(`/tienda/mi-cuenta/api/${ruta}${ancho ? `?ancho=${ancho}` : ''}`, request.url).href;
+  if (copias) {
+    try {
+      const copia = await copias.match(llave);
+      if (copia) return fotoPara(copia.body, copia.headers.get('Content-Type') || '', true);
+    } catch (e) { /* sin copia: se le pide al CRM */ }
+  }
+
   let respuesta;
   try {
-    respuesta = await fetch(`${base}/cuenta/api/${ruta}`, {
+    respuesta = await fetch(`${base}/cuenta/api/${ruta}${ancho ? `?ancho=${ancho}` : ''}`, {
       method: request.method, headers: cabeceras, body: cuerpo, redirect: 'manual',
     });
   } catch (e) {
@@ -157,16 +202,17 @@ export async function onRequest({ request, env, params }) {
   if (ruta.startsWith('tienda/foto/') || (ruta.startsWith('foto/') && request.method === 'GET')) {
     const tipo = respuesta.headers.get('Content-Type') || '';
     if (!respuesta.ok || !tipo.startsWith('image/')) return json({ ok: false, error: 'No existe.' }, 404);
-    return new Response(respuesta.body, {
-      status: 200,
-      headers: {
-        'Content-Type': tipo,
-        /* Solo la guarda el navegador de quien la vio; el nombre nunca se repite */
-        'Cache-Control': 'private, max-age=2592000, immutable',
-        'X-Content-Type-Options': 'nosniff',
-        'X-Robots-Tag': 'noindex, nofollow',
-      },
-    });
+    /* Un CRM que no sabe achicar manda la completa: sirve, pero no se guarda como si fuera la chica */
+    const cabal = !ancho || respuesta.headers.get('X-Foto-Ancho') === ancho;
+    if (copias && cabal && respuesta.body) {
+      const [una, otra] = respuesta.body.tee();
+      const guardada = copias.put(llave, new Response(otra, {
+        headers: { 'Content-Type': tipo, 'Cache-Control': 'public, max-age=604800' },
+      })).catch(() => { /* sin copia: la próxima vez se pide otra vez */ });
+      if (waitUntil) waitUntil(guardada);
+      return fotoPara(una, tipo, true);
+    }
+    return fotoPara(respuesta.body, tipo, cabal);
   }
 
   /* El recibo pasa tal cual (PDF) */

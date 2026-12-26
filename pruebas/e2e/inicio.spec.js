@@ -77,11 +77,11 @@ test('con datos lentos la primera foto de la portada va de primera: se pide ante
   /* La primera foto se pide desde la cabecera, para celular y para computador */
   const pre = await page.request.get('/');
   const html = await pre.text();
-  expect(html).toMatch(/<link rel="preload" as="image" media="\(max-width: 599px\)" imagesrcset="img\/portada\/mesa-cel-600\.webp/);
-  expect(html).toMatch(/<link rel="preload" as="image" media="\(min-width: 600px\)" imagesrcset="img\/portada\/mesa-1280\.webp/);
+  expect(html).toMatch(/<link rel="preload" as="image" type="image\/avif" media="\(max-width: 599px\)" imagesrcset="img\/portada\/mesa-cel-600\.avif/);
+  expect(html).toMatch(/<link rel="preload" as="image" type="image\/avif" media="\(min-width: 600px\)" imagesrcset="img\/portada\/mesa-1280\.avif/);
   /* En el HTML, las láminas 2 y 3 no piden foto todavía */
   expect(html.match(/<img src="img\/portada\//g) ?? []).toHaveLength(1);
-  expect(html.match(/data-srcset="img\/portada\//g) ?? []).toHaveLength(4);
+  expect(html.match(/data-srcset="img\/portada\//g) ?? []).toHaveLength(8);
   /* Con la página cargada, las tres fotos llegan y se ven */
   await page.goto('/');
   const fotos = page.locator('#inicio .lamina img');
@@ -128,6 +128,16 @@ test('el punto de la etiqueta es verde y late como «en línea»; con «menos mo
 test('Regresión (e7352f9): al recargar con un #ancla la página abre arriba y sin ancla', async ({ page }) => {
   await page.goto('/#contacto');
   await page.waitForLoadState('load');
+  expect(new URL(page.url()).hash).toBe('');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('un enlace del pie de /terminos/ sí llega a su sección, y al recargar la página vuelve a abrir arriba', async ({ page }) => {
+  await page.goto('/terminos/');
+  await page.locator('footer.pie').getByRole('link', { name: 'Preguntas frecuentes' }).click();
+  await expect(page).toHaveURL(/\/#preguntas$/);
+  await expect(page.locator('#preguntas h2')).toBeInViewport();
+  await page.reload();
   expect(new URL(page.url()).hash).toBe('');
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
