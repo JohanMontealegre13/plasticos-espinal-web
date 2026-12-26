@@ -191,7 +191,9 @@ export async function onRequest({ request, env, params, waitUntil }) {
 
   let respuesta;
   try {
-    respuesta = await fetch(`${base}/cuenta/api/${ruta}${ancho ? `?ancho=${ancho}` : ''}`, {
+    /* chica=1 no le dice nada al CRM: cambia la dirección, porque delante de él Cloudflare también
+       guarda fotos y con ?ancho= a secas guardó completas, de cuando el CRM no sabía achicar (26-dic-2026) */
+    respuesta = await fetch(`${base}/cuenta/api/${ruta}${ancho ? `?ancho=${ancho}&chica=1` : ''}`, {
       method: request.method, headers: cabeceras, body: cuerpo, redirect: 'manual',
     });
   } catch (e) {
